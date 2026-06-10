@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLD Tracer — GBTB South</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f8f9fa;--surface:#fff;--surface2:#f1f3f5;--border:#dee2e6;--border2:#ced4da;
+    --text:#212529;--text2:#6c757d;--text3:#adb5bd;
+    --blue:#1971c2;--blue-bg:#e7f5ff;--blue-text:#1864ab;
+    --green:#2f9e44;--green-bg:#ebfbee;--green-text:#2b8a3e;
+    --amber:#e67700;--amber-bg:#fff9db;--amber-text:#b35400;
+    --red:#c92a2a;--red-bg:#fff5f5;--red-text:#b91c1c;
+    --radius:8px;--radius-lg:12px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1a1b1e;--surface:#25262b;--surface2:#2c2e33;--border:#373a40;--border2:#4a4d55;
+      --text:#c1c2c5;--text2:#909296;--text3:#5c5f66;
+      --blue:#4dabf7;--blue-bg:#1c3a5c;--blue-text:#74c0fc;
+      --green:#69db7c;--green-bg:#1e3a23;--green-text:#8ce99a;
+      --amber:#ffd43b;--amber-bg:#3a2e00;--amber-text:#ffe066;
+      --red:#ff6b6b;--red-bg:#3a1212;--red-text:#ff8787;
+    }
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;min-height:100vh}
+  .app{max-width:480px;margin:0 auto;padding-bottom:2rem}
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.25rem 0;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .header-top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .header-icon{width:36px;height:36px;background:var(--blue-bg);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--blue)}
+  .header h1{font-size:16px;font-weight:600;color:var(--text)}
+  .header p{font-size:12px;color:var(--text2)}
+  .tabs{display:flex;margin-top:0.75rem;gap:0;border-bottom:none}
+  .tab{flex:1;padding:9px 4px;font-size:13px;font-weight:400;color:var(--text2);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:4px}
+  .tab i{font-size:15px}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+  .panel{display:none;padding:1rem 1.25rem;animation:fadeIn 0.15s ease}
+  .panel.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Search */
+  .search-row{display:flex;gap:8px;margin-bottom:0.75rem}
+  .search-row input{flex:1;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:14px;outline:none;transition:border 0.15s}
+  .search-row input:focus{border-color:var(--blue)}
+  .search-row button{padding:9px 16px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:opacity 0.15s}
+  .search-row button:active{opacity:0.8}
+
+  /* Suggestions dropdown */
+  .sug-box{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden;margin-bottom:0.75rem;display:none}
+  .sug-item{padding:9px 12px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+  .sug-item:last-child{border-bottom:none}
+  .sug-item:hover,.sug-item:active{background:var(--surface2)}
+  .sug-level{font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--blue-bg);color:var(--blue-text);flex-shrink:0;min-width:40px;text-align:center}
+
+  /* Result cards */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:0.75rem}
+  .card-title{display:flex;align-items:center;gap:8px;margin-bottom:0.75rem;flex-wrap:wrap}
+  .card-title h3{font-size:14px;font-weight:600;color:var(--text);word-break:break-all}
+  .badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+  .badge-green{background:var(--green-bg);color:var(--green-text)}
+  .badge-gray{background:var(--surface2);color:var(--text2)}
+  .badge-amber{background:var(--amber-bg);color:var(--amber-text)}
+  .badge-blue{background:var(--blue-bg);color:var(--blue-text)}
+  .kv-table{width:100%;font-size:13px;border-collapse:collapse}
+  .kv-table tr{border-bottom:1px solid var(--border)}
+  .kv-table tr:last-child{border-bottom:none}
+  .kv-table td{padding:5px 0}
+  .kv-table td:first-child{color:var(--text2);width:100px;padding-right:8px;vertical-align:top}
+  .kv-table td:last-child{color:var(--text);text-align:right;word-break:break-word}
+
+  /* Upstream chain */
+  .chain{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+  .chain-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+  .chain-steps{position:relative}
+  .chain-step{display:flex;align-items:flex-start;gap:10px;position:relative;padding-bottom:16px}
+  .chain-step:last-child{padding-bottom:0}
+  .step-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:14px}
+  .step-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:2px;border:2px solid #fff}
+  .step-line{width:2px;flex:1;min-height:16px;margin-top:2px;opacity:0.3}
+  .step-last .step-line{display:none}
+  .step-name{font-size:13px;font-weight:500;line-height:1.3}
+  .step-meta{font-size:11px;color:var(--text2);margin-top:1px}
+
+  /* Browse */
+  .section-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:1rem 0 0.5rem;padding-bottom:4px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+  .list-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:0.5rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background 0.1s}
+  .list-item:hover,.list-item:active{background:var(--surface2)}
+  .list-name{font-size:13px;font-weight:500;color:var(--text);word-break:break-all}
+  .list-meta{font-size:11px;color:var(--text2);margin-top:2px}
+
+  /* Form */
+  .form-row{margin-bottom:0.85rem}
+  .form-row label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px}
+  .form-row input,.form-row select,.form-row textarea{width:100%;padding:9px 12px;font-size:14px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--surface);color:var(--text);outline:none;transition:border 0.15s}
+  .form-row input:focus,.form-row select:focus{border-color:var(--blue)}
+  .form-row textarea{min-height:64px;resize:vertical;font-family:inherit}
+  .btn-primary{width:100%;padding:11px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:0.25rem;transition:opacity 0.15s}
+  .btn-primary:active{opacity:0.85}
+  .msg{padding:0.75rem 1rem;border-radius:var(--radius);font-size:13px;margin-top:0.75rem;display:flex;align-items:flex-start;gap:8px}
+  .msg i{font-size:16px;flex-shrink:0;margin-top:1px}
+  .msg-success{background:var(--green-bg);color:var(--green-text)}
+  .msg-info{background:var(--blue-bg);color:var(--blue-text)}
+  .msg-warn{background:var(--amber-bg);color:var(--amber-text)}
+
+  /* Pending */
+  .pending-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .empty-state{text-align:center;padding:2.5rem 1rem;color:var(--text2)}
+  .empty-state i{font-size:36px;display:block;margin-bottom:0.5rem;opacity:0.3}
+  .empty-state p{font-size:14px}
+
+  /* Search in browse */
+  .browse-search{width:100%;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:14px;outline:none;margin-bottom:0.75rem}
+  .browse-search:focus{border-color:var(--blue)}
+
+  /* Stats bar */
+  .stats-bar{display:flex;gap:8px;margin-bottom:1rem}
+  .stat{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem;text-align:center}
+  .stat-num{font-size:22px;font-weight:600;color:var(--blue)}
+  .stat-label{font-size:11px;color:var(--text2);margin-top:2px}
+
+  /* Scroll to top */
+  #scrollBtn{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--blue);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:200}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="header-icon"><i class="ti ti-bolt"></i></div>
+      <div>
+        <h1>SLD Tracer — GBTB South</h1>
+        <p>Power distribution upstream tracing</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('trace')" id="tab-btn-trace"><i class="ti ti-search"></i> Trace</button>
+      <button class="tab" onclick="showTab('browse')" id="tab-btn-browse"><i class="ti ti-list"></i> Browse</button>
+      <button class="tab" onclick="showTab('add')" id="tab-btn-add"><i class="ti ti-plus"></i> Add</button>
+      <button class="tab" onclick="showTab('pending')" id="tab-btn-pending"><i class="ti ti-clock"></i> Pending</button>
+    </div>
+  </div>
+
+  <!-- TRACE PANEL -->
+  <div class="panel active" id="panel-trace">
+    <div style="margin-top:0.25rem"></div>
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Enter DB / MDB / MSB name…"
+        oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){doTrace();}" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button onclick="doTrace()"><i class="ti ti-search"></i> Trace</button>
+    </div>
+    <div class="sug-box" id="suggestions"></div>
+    <div id="traceResult"></div>
+  </div>
+
+  <!-- BROWSE PANEL -->
+  <div class="panel" id="panel-browse">
+    <input type="text" class="browse-search" placeholder="Filter boards…" oninput="renderBrowse(this.value)" id="browseFilter">
+    <div id="browseList"></div>
+  </div>
+
+  <!-- ADD PANEL -->
+  <div class="panel" id="panel-add">
+    <div class="form-row">
+      <label>Board / DB name *</label>
+      <input type="text" id="newName" placeholder="e.g. DB-B01-200-NEW" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="form-row">
+      <label>Location</label>
+      <input type="text" id="newLoc" placeholder="e.g. CD LT switch room L-200">
+    </div>
+    <div class="form-row">
+      <label>Serving area / load type</label>
+      <input type="text" id="newServing" placeholder="e.g. ACMV SYSTEM">
+    </div>
+    <div class="form-row">
+      <label>Upstream parent board (leave blank if unknown)</label>
+      <input type="text" id="newParent" placeholder="e.g. MDB-B01-104-MECH" oninput="onParentInput()" autocorrect="off" spellcheck="false">
+      <div class="sug-box" id="parentSug" style="margin-top:4px"></div>
+    </div>
+    <div class="form-row">
+      <label>Breaker rating (A)</label>
+      <input type="number" id="newBreaker" placeholder="e.g. 200">
+    </div>
+    <div class="form-row">
+      <label>Relay type</label>
+      <select id="newRelay">
+        <option value="">— select —</option>
+        <option>IDMTL</option><option>EFR</option><option>ELR</option><option>OCR</option><option>NA</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Power meter installed</label>
+      <select id="newMeter"><option value="YES">YES</option><option value="NO">NO</option></select>
+    </div>
+    <div class="form-row">
+      <label>Status</label>
+      <select id="newStatus"><option value="NEW">NEW</option><option value="OLD">OLD</option></select>
+    </div>
+    <div class="form-row">
+      <label>Remarks</label>
+      <textarea id="newRemarks" placeholder="Optional notes…"></textarea>
+    </div>
+    <button class="btn-primary" onclick="addEntry()"><i class="ti ti-device-floppy"></i> Save entry</button>
+    <div id="addMsg"></div>
+  </div>
+
+  <!-- PENDING PANEL -->
+  <div class="panel" id="panel-pending">
+    <div id="pendingList"></div>
+  </div>
+
+</div>
+
+<button id="scrollBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top" aria-label="Back to top">
+  <i class="ti ti-arrow-up"></i>
+</button>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const SEED = [
+  {name:"CD TF1",parent:null,level:"Transformer",location:"GBTB South HT room",serving:"Flower Dome",meter:"YES"},
+  {name:"CD TF2",parent:null,level:"Transformer",location:"GBTB South HT room",serving:"Flower Dome",meter:"YES"},
+  {name:"MSB-B-B01-104",parent:"CD TF1",level:"MSB",location:"CD LT switch room L-104 (key cd206)",serving:"CD",meter:"YES"},
+  {name:"EMSB-B-B01-104",parent:"CD TF1",level:"EMSB",location:"CD LT switch room L-104 (key cd206)",serving:"CD Essential",meter:"NO"},
+  {name:"DB-B01-104-AHU",parent:"MSB-B-B01-104",level:"DB",location:"CD Mechanical plant room L-104",serving:"ACMV SYSTEM",meter:"YES",breaker:"1000",relay:"IDMTL",status:"NEW"},
+  {name:"DB-B01-104-AHU/A",parent:"DB-B01-104-AHU",level:"DB",location:"CD Mechanical plant room L-104",serving:"LDP, DDC & DB Motorised Valve",meter:"NO",breaker:"40",relay:"NA"},
+  {name:"DB-B-LK2-PR1",parent:"DB-B01-104-AHU",level:"DB",location:"DCS PLANT room (key cd121,122,123)",serving:"LCP, LDPS, DCS, PLC",meter:"NO",breaker:"200",relay:"EFR",status:"OLD"},
+  {name:"MDB-B01-104-MECH",parent:"MSB-B-B01-104",level:"MDB",location:"CD LT switch room L-104 (key cd206)",serving:"CD Mechanical",meter:"YES",breaker:"800",relay:"IDMTL",status:"NEW"},
+  {name:"DB-B01-104-MECH1",parent:"MDB-B01-104-MECH",level:"DB",location:"CD LT switch room L-104 (key cd206)",serving:"FCU, TEAF, DDC, Auto Fertigation",meter:"NO",breaker:"800",relay:"IDMTL",status:"NEW"},
+  {name:"DB-B01-104-MECH2",parent:"MDB-B01-104-MECH",level:"DB",location:"CD Mechanical plant room L-104",serving:"FCU, DDC, TEAF, AHU",meter:"YES",breaker:"200",relay:"ELR",status:"OLD"},
+  {name:"DB-B01-107-MECH",parent:"MSB-B-B01-104",level:"DB",location:"CD MAGNOLIA Elec room (assist security)",serving:"ACMV SYSTEM — FFH",meter:"YES",breaker:"160",relay:"ELR",status:"OLD"},
+  {name:"MDB-B-LK2-DCS",parent:"MSB-B-B01-104",level:"MDB",location:"DCS PLANT room (key cd121,122,123)",serving:"Lake Cluster",meter:"NO",breaker:"800",relay:"IDMTL",status:"OLD"},
+  {name:"DB-B-LK2-LP",parent:"MDB-B-LK2-DCS",level:"DB",location:"DCS PLANT room",serving:"Lighting & SSO",meter:"NO"},
+  {name:"USB-B-B01-104",parent:"MSB-B-B01-104",level:"USB",location:"CD LAN room L-104 (key cd136)",serving:"UPS distribution",meter:"YES",breaker:"100",relay:"ELR",status:"OLD"},
+  {name:"UMDB-B01-104-U1",parent:"USB-B-B01-104",level:"UMDB",location:"CD LT switch room L-104",serving:"Special lighting — CD staircase",meter:"NO"},
+  {name:"UMDB-B01-100-U",parent:"USB-B-B01-104",level:"UMDB",location:"CD level 100 ELEC Riser (key cd127)",serving:"Special lighting — CD staircase",meter:"NO"},
+  {name:"UMDB-B01-107-U",parent:"USB-B-B01-104",level:"UMDB",location:"CD MAGNOLIA Elec room",serving:"Special lighting — CD staircase",meter:"NO"},
+  {name:"MDB-B01-104-N1",parent:"MSB-B-B01-104",level:"MDB",location:"CD LT switch room L-104 (key cd206)",serving:"Normal supply — lighting & SSO",meter:"YES",breaker:"800",relay:"IDMTL",status:"NEW"},
+  {name:"MDB-B01-104-N2",parent:"MSB-B-B01-104",level:"MDB",location:"CD Mechanical plant room L-104",serving:"Normal supply — mechanical & tunnel",meter:"YES",breaker:"600",relay:"IDMTL",status:"NEW"},
+  {name:"MDB-B01-TUN",parent:"MDB-B01-104-N2",level:"MDB",location:"CD Mechanical plant room L-104",serving:"Service tunnel",meter:"YES",breaker:"100",relay:"ELR",status:"OLD"},
+  {name:"DB-B01-104-TUN-LP1",parent:"MDB-B01-TUN",level:"DB",location:"HUB SUB Switch room L-104 (key cd145)",serving:"Service tunnel/corridor lighting & SSO",meter:"NO"},
+  {name:"DB-B01-104-TUN-LP2",parent:"MDB-B01-TUN",level:"DB",location:"HUB SUB Switch room L-104 (key cd145)",serving:"Service tunnel/corridor lighting & SSO",meter:"NO"},
+  {name:"OG-BOX 1",parent:"MSB-B-B01-104",level:"DB",location:"Silver Garden",serving:"Event power C-form",meter:"NO",breaker:"400",relay:"ELR",status:"OLD"},
+  {name:"OG-BOX-2",parent:"OG-BOX 1",level:"DB",location:"Scented walk near Active Garden bridge",serving:"Event power C-form",meter:"NO",breaker:"200",relay:"ELR",status:"OLD"},
+  {name:"DB-400A MSB",parent:"MSB-B-B01-104",level:"DB",location:"CD LT switch room L-104 (key cd206)",serving:"Standby power",meter:"NO",breaker:"400",relay:"EFR",status:"OLD"},
+  {name:"DB-B-4-LK1",parent:"MSB-B-B01-104",level:"DB",location:"Silver Garden",serving:"Lake cluster",meter:"NO",breaker:"100",relay:"ELR",status:"NEW"},
+  {name:"EMDB-B01-104-E1",parent:"EMSB-B-B01-104",level:"EMDB",location:"CD LT switch room L-104 (key cd206)",serving:"Essential — E1 feeder",meter:"YES",breaker:"150",relay:"ELR",status:"NEW"},
+  {name:"EDB-B01-104-E2",parent:"EMSB-B-B01-104",level:"EDB",location:"CD Mechanical plant room L-104",serving:"All telecom load",meter:"YES",breaker:"200",relay:"ELR",status:"OLD"},
+  {name:"EDB-B01-104-ETEL A",parent:"EDB-B01-104-E2",level:"EDB",location:"CD TEL room L-104 (key cd198)",serving:"Tel room — equipment & SSO",meter:"NO"},
+  {name:"EDB-B01-104-ETEL B",parent:"EDB-B01-104-E2",level:"EDB",location:"CD TEL room L-104 (key cd198)",serving:"Tel room — equipment & SSO",meter:"NO",breaker:"40"},
+  {name:"EDB-B01-104-ETEL C",parent:"EDB-B01-104-E2",level:"EDB",location:"CD TEL room L-104 (key cd198)",serving:"Tel room — equipment & SSO",meter:"NO",breaker:"40"},
+  {name:"EMDB-B01-104-EMECH-E",parent:"EMSB-B-B01-104",level:"EMDB",location:"CD Mechanical plant room L-104",serving:"Emergency mechanical — E4",meter:"YES",breaker:"1200",relay:"IDMTL",status:"OLD"},
+  {name:"EDB-B01-104-EMECH",parent:"EMDB-B01-104-EMECH-E",level:"EDB",location:"CD Mechanical plant room L-104",serving:"FAF, EAF, sliding door, roller shutter, pump",meter:"NO",breaker:"800",relay:"IDMTL",status:"OLD"},
+  {name:"EDB-B01-104-TUN-EMECH",parent:"EMDB-B01-104-EMECH-E",level:"EDB",location:"HUB SUB Switch room L-104 (key cd145)",serving:"JF, roller shutter & pump",meter:"NO",breaker:"600",relay:"IDMTL",status:"OLD"},
+  {name:"DB-EMECH/8 (A)",parent:"EDB-B01-104-TUN-EMECH",level:"DB",location:"HUB Service Tunnel L-104",serving:"Shuttle charger",meter:"NO"},
+  {name:"DB-EMECH/9 (A)",parent:"EDB-B01-104-TUN-EMECH",level:"DB",location:"HUB Service Tunnel L-104",serving:"Shuttle charger",meter:"NO"},
+  {name:"EMDB-B01-107-E",parent:"EMSB-B-B01-104",level:"EMDB",location:"CD MAGNOLIA Elec room",serving:"Essential — E5 feeder",meter:"YES",breaker:"160",relay:"ELR",status:"OLD"},
+  {name:"EMDB-B01-LIFT-E",parent:"EMSB-B-B01-104",level:"EMDB",location:"CD LT switch room L-104 (key cd206)",serving:"Lift",meter:"YES",breaker:"250",relay:"EFR",status:"NEW"},
+  {name:"EMDB-B01-100-E",parent:"EMSB-B-B01-104",level:"EMDB",location:"CD level 100 ELEC Riser (key cd127)",serving:"Essential — E8",meter:"YES",breaker:"100",relay:"ELR",status:"OLD"},
+  {name:"EDB-B-LK2-PR",parent:"EMSB-B-B01-104",level:"EDB",location:"DCS PLANT room",serving:"DCS room ACMV",meter:"NO",breaker:"160",relay:"ELR",status:"OLD"},
+];
+
+let db = JSON.parse(localStorage.getItem('sld_db') || 'null') || [...SEED];
+let pending = JSON.parse(localStorage.getItem('sld_pending') || '[]');
+
+function save(){
+  try{localStorage.setItem('sld_db',JSON.stringify(db));localStorage.setItem('sld_pending',JSON.stringify(pending));}catch(e){}
+}
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+function n(s){return (s||'').toLowerCase().trim();}
+
+const LEVEL_COLOR = {
+  Transformer:'#1D9E75', MSB:'#534AB7', EMSB:'#3C3489',
+  MDB:'#1971c2', EMDB:'#0c447c', USB:'#e67700', UMDB:'#b35400',
+  DB:'#c92a2a', EDB:'#991b1b'
+};
+function lc(lvl){return LEVEL_COLOR[lvl]||'#6c757d';}
+
+function getChain(nodeName){
+  let chain=[];
+  let cur = db.find(x=>n(x.name)===n(nodeName));
+  if(!cur) return null;
+  chain.push(cur);
+  let visited=new Set([n(cur.name)]);
+  while(cur && cur.parent){
+    let p = db.find(x=>n(x.name)===n(cur.parent));
+    if(!p||visited.has(n(p.name))) break;
+    visited.add(n(p.name));
+    chain.push(p);
+    cur=p;
+  }
+  return chain;
+}
+
+function getDownstream(nodeName){
+  return db.filter(x=>n(x.parent)===n(nodeName));
+}
+
+// ─── TAB SWITCHING ──────────────────────────────────────────────────────────
+function showTab(t){
+  ['trace','browse','add','pending'].forEach(id=>{
+    document.getElementById('panel-'+id).classList.toggle('active', id===t);
+    document.getElementById('panel-'+id).style.display = id===t?'block':'none';
+    document.getElementById('tab-btn-'+id).classList.toggle('active', id===t);
+  });
+  if(t==='browse') renderBrowse('');
+  if(t==='pending') renderPending();
+  if(t==='add') document.getElementById('addMsg').innerHTML='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ─── TRACE ──────────────────────────────────────────────────────────────────
+function onSearchInput(){
+  const q = document.getElementById('searchInput').value.trim();
+  const box = document.getElementById('suggestions');
+  if(q.length<2){box.style.display='none';return;}
+  const hits = db.filter(x=>n(x.name).includes(n(q))).slice(0,8);
+  if(!hits.length){box.style.display='none';return;}
+  box.innerHTML = hits.map(x=>`
+    <div class="sug-item" onclick="selectSug('${esc(x.name)}')">
+      <span class="sug-level">${x.level}</span>
+      <span>${x.name}</span>
+    </div>`).join('');
+  box.style.display='block';
+}
+
+function selectSug(name){
+  document.getElementById('searchInput').value=name;
+  document.getElementById('suggestions').style.display='none';
+  doTrace();
+}
+
+function doTrace(){
+  const q = document.getElementById('searchInput').value.trim();
+  document.getElementById('suggestions').style.display='none';
+  const res = document.getElementById('traceResult');
+  if(!q){res.innerHTML='<p style="color:var(--text2);font-size:14px;padding:1rem 0">Enter a board name to trace its upstream path.</p>';return;}
+  const matches = db.filter(x=>n(x.name).includes(n(q)));
+  if(!matches.length){
+    res.innerHTML=`<div class="card"><p style="color:var(--text2);font-size:14px">No board found matching "<strong>${q}</strong>".</p><p style="font-size:12px;color:var(--text2);margin-top:6px">Try a partial name or use the Browse tab.</p></div>`;
+    return;
+  }
+  res.innerHTML = matches.slice(0,4).map(node=>{
+    const chain = getChain(node.name);
+    const downstream = getDownstream(node.name);
+    return `<div class="card">
+      <div class="card-title">
+        <h3>${node.name}</h3>
+        <span class="badge ${node.meter==='YES'?'badge-green':'badge-gray'}">
+          <i class="ti ${node.meter==='YES'?'ti-check':'ti-x'}" style="font-size:10px"></i>
+          ${node.meter==='YES'?'Metered':'No meter'}
+        </span>
+        ${node.status?`<span class="badge badge-blue">${node.status}</span>`:''}
+      </div>
+      <table class="kv-table">
+        <tr><td>Level</td><td><span style="color:${lc(node.level)};font-weight:500">${node.level}</span></td></tr>
+        <tr><td>Location</td><td>${node.location||'—'}</td></tr>
+        <tr><td>Serving</td><td>${node.serving||'—'}</td></tr>
+        ${node.breaker?`<tr><td>Breaker</td><td>${node.breaker} A</td></tr>`:''}
+        ${node.relay&&node.relay!='NA'?`<tr><td>Relay</td><td>${node.relay}</td></tr>`:''}
+        ${node.remarks?`<tr><td>Remarks</td><td>${node.remarks}</td></tr>`:''}
+      </table>
+      ${chain&&chain.length>1?`
+      <div class="chain">
+        <p class="chain-label"><i class="ti ti-arrow-up" style="font-size:13px"></i> Upstream path (${chain.length} levels)</p>
+        <div class="chain-steps">
+          ${chain.map((nd,i)=>`
+          <div class="chain-step ${i===chain.length-1?'step-last':''}">
+            <div class="step-left">
+              <div class="step-dot" style="background:${lc(nd.level)};border-color:${lc(nd.level)}22"></div>
+              ${i<chain.length-1?`<div class="step-line" style="background:${lc(nd.level)}"></div>`:''}
+            </div>
+            <div>
+              <div class="step-name" style="color:${i===0?lc(nd.level):'var(--text)'}${i===0?';font-weight:600':''}">${nd.name}</div>
+              <div class="step-meta">${nd.level}${nd.location?' · '+nd.location:''}</div>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>`:''}
+      ${downstream.length?`
+      <div class="chain" style="margin-top:0.75rem;padding-top:0.75rem">
+        <p class="chain-label"><i class="ti ti-arrow-down" style="font-size:13px"></i> Direct downstream (${downstream.length})</p>
+        ${downstream.map(d=>`<div style="font-size:12px;color:var(--text2);padding:3px 0;display:flex;align-items:center;gap:6px">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${lc(d.level)};flex-shrink:0"></span>
+          <span style="color:var(--text)">${d.name}</span>
+          <span>(${d.level})</span>
+        </div>`).join('')}
+      </div>`:''}
+    </div>`;
+  }).join('');
+  if(matches.length>4) res.innerHTML+=`<p style="font-size:12px;color:var(--text2);text-align:center;padding:0.5rem">Showing 4 of ${matches.length} matches — be more specific to narrow down.</p>`;
+}
+
+// ─── BROWSE ─────────────────────────────────────────────────────────────────
+function renderBrowse(filter){
+  filter = n(filter||document.getElementById('browseFilter')?.value||'');
+  const levels=['Transformer','MSB','EMSB','MDB','EMDB','USB','UMDB','DB','EDB'];
+  const grouped={};
+  db.forEach(x=>{
+    if(filter && !n(x.name).includes(filter) && !n(x.location||'').includes(filter) && !n(x.serving||'').includes(filter)) return;
+    (grouped[x.level]=grouped[x.level]||[]).push(x);
+  });
+  let html='';
+  const total = Object.values(grouped).reduce((a,b)=>a+b.length,0);
+  html+=`<div class="stats-bar">
+    <div class="stat"><div class="stat-num">${db.length}</div><div class="stat-label">Total boards</div></div>
+    <div class="stat"><div class="stat-num">${db.filter(x=>x.meter==='YES').length}</div><div class="stat-label">Metered</div></div>
+    <div class="stat"><div class="stat-num">${pending.length}</div><div class="stat-label">Pending</div></div>
+  </div>`;
+  if(!total){html+='<p style="color:var(--text2);font-size:14px;text-align:center;padding:1.5rem 0">No boards match your filter.</p>';}
+  levels.forEach(lvl=>{
+    if(!grouped[lvl]) return;
+    html+=`<div class="section-label" style="color:${lc(lvl)}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${lc(lvl)}"></span>${lvl} <span style="color:var(--text3);font-weight:400">(${grouped[lvl].length})</span></div>`;
+    grouped[lvl].forEach(x=>{
+      html+=`<div class="list-item" onclick="jumpToTrace('${esc(x.name)}')">
+        <div>
+          <div class="list-name">${x.name}</div>
+          <div class="list-meta">${x.location||''}</div>
+        </div>
+        <i class="ti ti-chevron-right" style="color:var(--text3);font-size:16px;flex-shrink:0"></i>
+      </div>`;
+    });
+  });
+  document.getElementById('browseList').innerHTML=html;
+}
+
+function jumpToTrace(name){
+  document.getElementById('searchInput').value=name;
+  showTab('trace');
+  doTrace();
+}
+
+// ─── ADD ENTRY ───────────────────────────────────────────────────────────────
+function onParentInput(){
+  const q = document.getElementById('newParent').value.trim();
+  const box = document.getElementById('parentSug');
+  if(q.length<2){box.style.display='none';return;}
+  const hits = db.filter(x=>n(x.name).includes(n(q))).slice(0,6);
+  if(!hits.length){box.style.display='none';return;}
+  box.innerHTML = hits.map(x=>`
+    <div class="sug-item" onclick="document.getElementById('newParent').value='${esc(x.name)}';document.getElementById('parentSug').style.display='none'">
+      <span class="sug-level">${x.level}</span> ${x.name}
+    </div>`).join('');
+  box.style.display='block';
+}
+
+function addEntry(){
+  const name = document.getElementById('newName').value.trim();
+  if(!name){
+    document.getElementById('addMsg').innerHTML='<div class="msg msg-warn"><i class="ti ti-alert-circle"></i> Board name is required.</div>';
+    return;
+  }
+  if(db.find(x=>n(x.name)===n(name))){
+    document.getElementById('addMsg').innerHTML='<div class="msg msg-warn"><i class="ti ti-alert-circle"></i> A board with this name already exists.</div>';
+    return;
+  }
+  const parentVal = document.getElementById('newParent').value.trim();
+  const parentMatch = parentVal ? db.find(x=>n(x.name)===n(parentVal)) : null;
+  const entry={
+    name,
+    parent: parentMatch ? parentMatch.name : (parentVal||null),
+    level:'DB',
+    location: document.getElementById('newLoc').value.trim(),
+    serving: document.getElementById('newServing').value.trim(),
+    breaker: document.getElementById('newBreaker').value.trim(),
+    relay: document.getElementById('newRelay').value,
+    meter: document.getElementById('newMeter').value,
+    status: document.getElementById('newStatus').value,
+    remarks: document.getElementById('newRemarks').value.trim(),
+    userAdded:true
+  };
+  db.push(entry);
+  if(parentVal && !parentMatch) pending.push({...entry, pendingParent:parentVal});
+  save();
+  const msg = parentMatch
+    ? `<div class="msg msg-success"><i class="ti ti-check"></i> "${name}" added and linked to <strong>${parentMatch.name}</strong>.</div>`
+    : parentVal
+      ? `<div class="msg msg-info"><i class="ti ti-info-circle"></i> "${name}" saved. Parent "<strong>${parentVal}</strong>" not found in database — moved to Pending tab for future linking.</div>`
+      : `<div class="msg msg-success"><i class="ti ti-check"></i> "${name}" added with no upstream parent.</div>`;
+  document.getElementById('addMsg').innerHTML=msg;
+  ['newName','newLoc','newServing','newParent','newBreaker','newRemarks'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('newRelay').value='';
+  document.getElementById('newMeter').value='YES';
+  document.getElementById('newStatus').value='NEW';
+}
+
+// ─── PENDING ─────────────────────────────────────────────────────────────────
+function renderPending(){
+  const list = document.getElementById('pendingList');
+  if(!pending.length){
+    list.innerHTML=`<div class="empty-state"><i class="ti ti-circle-check"></i><p>No pending entries.<br>All boards have been linked.</p></div>`;
+    return;
+  }
+  list.innerHTML=pending.map((p,i)=>{
+    const nowMatch = db.find(x=>n(x.name)===n(p.pendingParent||p.parent) && x!==p);
+    return `<div class="pending-item">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;word-break:break-all">${p.name}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">Awaiting parent: <strong>${p.pendingParent||p.parent||'none'}</strong></div>
+        ${nowMatch?`<div style="font-size:11px;color:var(--green-text);margin-top:2px"><i class="ti ti-check" style="font-size:12px"></i> Parent now in database — tap to link</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;margin-left:8px">
+        ${nowMatch?`<button onclick="linkPending(${i})" style="padding:5px 10px;font-size:12px;background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-text);border-radius:6px;cursor:pointer;font-weight:500">Link</button>`:''}
+        <button onclick="removePending(${i})" style="padding:5px 10px;font-size:12px;background:var(--surface2);color:var(--text2);border:1px solid var(--border);border-radius:6px;cursor:pointer">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function linkPending(i){
+  const p = pending[i];
+  const match = db.find(x=>n(x.name)===n(p.pendingParent||p.parent));
+  const dbEntry = db.find(x=>n(x.name)===n(p.name));
+  if(dbEntry && match){dbEntry.parent=match.name;}
+  pending.splice(i,1);
+  save();
+  renderPending();
+}
+
+function removePending(i){
+  pending.splice(i,1);
+  save();
+  renderPending();
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function esc(s){return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+
+window.addEventListener('scroll',()=>{
+  const btn=document.getElementById('scrollBtn');
+  btn.style.display=window.scrollY>300?'flex':'none';
+});
+
+// init
+showTab('trace');
+</script>
+</body>
+</html>
